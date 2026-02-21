@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import "mapbox-gl/dist/mapbox-gl.css";
+import "@copilotkit/react-ui/styles.css";
+import CopilotKitWrapper from "./components/CopilotKitWrapper";
 
 export const metadata: Metadata = {
   title: "TerraGraph — Environmental Intelligence Platform",
@@ -15,7 +17,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        {children}
+        <CopilotKitWrapper>
+          {children}
+        </CopilotKitWrapper>
         <div className="scanline-overlay" />
       </body>
     </html>

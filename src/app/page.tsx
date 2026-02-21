@@ -8,8 +8,14 @@ import LeftSidebar from './components/LeftSidebar';
 import LocationCarousel from './components/LocationCarousel';
 import type { NavView } from './components/LeftSidebar';
 import StatusBar from './components/StatusBar';
+import CopilotProvider from './components/CopilotProvider';
 import { pinReports as staticPinReports, type PinReport, type ThreatLevel, CATEGORY_COLORS, LOCATION_COORDS } from './data/locations';
-import type { PDFViewData } from './components/ChatView';
+
+export interface PDFViewData {
+  url: string;
+  filename: string;
+  messages: { role: 'user' | 'ai'; text: string }[];
+}
 
 // Map bot classification categories → dashboard categories
 const CLASSIFY_TO_CATEGORY: Record<string, string> = {
@@ -135,20 +141,6 @@ const LocationDetailView = dynamic(() => import('./components/LocationDetailView
   ),
 });
 
-const ChatView = dynamic(() => import('./components/ChatView'), {
-  ssr: false,
-  loading: () => (
-    <div className="fixed inset-0 flex items-center justify-center bg-[var(--color-void)] z-50">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-3 h-3 rounded-full bg-[var(--color-signal-teal)] data-live" />
-        <span className="text-[10px] tracking-[0.3em] text-[var(--color-text-muted)]">
-          INITIALIZING AI ASSISTANT
-        </span>
-      </div>
-    </div>
-  ),
-});
-
 const PDFReportView = dynamic(() => import('./components/PDFReportView'), {
   ssr: false,
   loading: () => (
@@ -194,7 +186,6 @@ export default function DashboardPage() {
   const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
   const [odysseyPin, setOdysseyPin] = useState<PinReport | null>(null);
   const [odysseyImageUrl, setOdysseyImageUrl] = useState<string | undefined>(undefined);
-  const [showChat, setShowChat] = useState(false);
   const [pdfViewData, setPdfViewData] = useState<PDFViewData | null>(null);
   const [slackPins, setSlackPins] = useState<PinReport[]>([]);
 
@@ -247,6 +238,11 @@ export default function DashboardPage() {
     setPdfViewData(null);
   }, []);
 
+  const handleNavigateToLocation = useCallback((locationId: string) => {
+    setSelectedLocationId(locationId);
+    setShowGraph(true);
+  }, []);
+
   const totalAgents = allPins.reduce((sum, p) => sum + p.agentsActive, 0);
 
   // Odyssey fullscreen takes priority
@@ -259,17 +255,22 @@ export default function DashboardPage() {
     return <PDFReportView pdfUrl={pdfViewData.url} pdfFilename={pdfViewData.filename} messages={pdfViewData.messages} onClose={handleClosePDFView} onDownload={handleDownloadPDF} />;
   }
 
-  // Full-page AI chat
-  if (showChat) {
-    return <ChatView onClose={() => setShowChat(false)} onOpenPDFView={handleOpenPDFView} />;
-  }
-
   if (showGraph && selectedLocationId) {
-    return <LocationDetailView locationId={selectedLocationId} onEnterOdyssey={handleEnterOdyssey} onClose={() => setSelectedLocationId(null)} />;
+    return (
+      <>
+        <LocationDetailView locationId={selectedLocationId} onEnterOdyssey={handleEnterOdyssey} onClose={() => setSelectedLocationId(null)} />
+        <CopilotProvider allPins={allPins} selectedLocationId={selectedLocationId} onNavigateToLocation={handleNavigateToLocation} onSelectPin={setSelectedPinId} />
+      </>
+    );
   }
 
   if (showGraph) {
-    return <LocationsDashboard onSelectLocation={setSelectedLocationId} onEnterOdyssey={handleEnterOdyssey} onClose={() => setShowGraph(false)} />;
+    return (
+      <>
+        <LocationsDashboard onSelectLocation={setSelectedLocationId} onEnterOdyssey={handleEnterOdyssey} onClose={() => setShowGraph(false)} />
+        <CopilotProvider allPins={allPins} selectedLocationId={selectedLocationId} onNavigateToLocation={handleNavigateToLocation} onSelectPin={setSelectedPinId} />
+      </>
+    );
   }
 
   return (
@@ -301,7 +302,6 @@ export default function DashboardPage() {
                 onViewChange={setActiveView}
                 onShowGraph={() => setShowGraph(true)}
                 onEnterOdyssey={handleEnterOdyssey}
-                onShowChat={() => setShowChat(true)}
               />
             </div>
             <div className="pointer-events-auto">
@@ -331,6 +331,13 @@ export default function DashboardPage() {
           </div>
         </>
       )}
+
+      <CopilotProvider
+        allPins={allPins}
+        selectedLocationId={selectedLocationId}
+        onNavigateToLocation={handleNavigateToLocation}
+        onSelectPin={setSelectedPinId}
+      />
     </div>
   );
 }

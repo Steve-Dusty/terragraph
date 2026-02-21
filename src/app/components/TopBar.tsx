@@ -78,13 +78,13 @@ export default function TopBar({ toggles, onToggle }: TopBarProps) {
             className="text-xs tracking-[0.3em] font-semibold"
             style={{ fontFamily: 'var(--font-sans)', color: '#0ff5c4' }}
           >
-            DEEP
+            TERRA
           </span>
           <span
             className="text-xs tracking-[0.2em] font-medium"
             style={{ fontFamily: 'var(--font-sans)', color: 'var(--color-text-primary)' }}
           >
-            ENVIRONMENT
+            GRAPH
           </span>
         </div>
         <div className="ml-2 flex items-center gap-1.5 pl-3 border-l border-[var(--color-border)]">

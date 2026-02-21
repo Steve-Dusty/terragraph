@@ -2,7 +2,7 @@ import { locationSummaries, buildLocationGraph, PROBLEM_CATEGORY_LABELS } from '
 
 // ── Fetch live Slack upload data ────────────────────────────────────────────
 
-async function fetchSlackUploadsContext(): Promise<string> {
+export async function fetchSlackUploadsContext(): Promise<string> {
   try {
     const res = await fetch('/api/slack-uploads');
     if (!res.ok) return '';
@@ -34,7 +34,7 @@ async function fetchSlackUploadsContext(): Promise<string> {
   }
 }
 
-function serializeAllLocationGraphs(): string {
+export function serializeAllLocationGraphs(): string {
   const summaries = locationSummaries.map((loc) => {
     const graph = buildLocationGraph(loc.id);
     const problemList = graph.problems.map((p) => {

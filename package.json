@@ -9,6 +9,9 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@copilotkit/react-core": "^1.51.4",
+    "@copilotkit/react-ui": "^1.51.4",
+    "@copilotkit/runtime": "^1.51.4",
     "@odysseyml/odyssey": "^1.0.0",
     "@types/pdfkit": "^0.17.5",
     "@types/three": "^0.182.0",
@@ -16,6 +19,7 @@
     "mapbox-gl": "^3.9.0",
     "neo4j-driver": "^6.0.1",
     "next": "^15.1.0",
+    "openai": "^6.22.0",
     "pdfkit": "^0.17.2",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",

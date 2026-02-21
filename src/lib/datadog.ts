@@ -8,7 +8,7 @@ const DD_SITE = process.env.DD_SITE || 'us5.datadoghq.com';
 // ── In-memory ring buffer ───────────────────────────────────────────────────
 
 export interface ObsEntry {
-  type: 'llm' | 'tts' | 'narrate' | 'poster';
+  type: 'llm' | 'tts' | 'narrate' | 'poster' | 'testsprite' | 'kg-test';
   timestamp: string;
   latencyMs: number;
   status: 'success' | 'error';
@@ -130,6 +130,45 @@ async function ddMetric(
   } catch (err) {
     console.error('[DD] Metric shipping error:', err instanceof Error ? err.message : err);
   }
+}
+
+// ── Evolution event logging ─────────────────────────────────────────────────
+
+export function logEvolutionEvent(event: {
+  trigger: string;
+  description: string;
+  actionTaken: string;
+  contextDelta: string;
+  activeAdaptations: number;
+  totalEvents: number;
+}) {
+  console.log('[DD_EVOLVE]', JSON.stringify(event));
+
+  // Ship evolution metric
+  ddMetric('deep_env.evolution.events', 1, [
+    `trigger:${event.trigger}`,
+    `adaptations:${event.activeAdaptations}`,
+  ], 'count').catch(() => {});
+
+  ddMetric('deep_env.evolution.active_adaptations', event.activeAdaptations, [
+    `trigger:${event.trigger}`,
+  ]).catch(() => {});
+
+  // Ship structured log for the evolution event
+  ddLog(
+    `[SELF_EVOLVE] ${event.trigger}: ${event.description}`,
+    'info',
+    {
+      evolution: {
+        trigger: event.trigger,
+        description: event.description,
+        actionTaken: event.actionTaken,
+        contextDelta: event.contextDelta.slice(0, 500),
+        activeAdaptations: event.activeAdaptations,
+        totalEvents: event.totalEvents,
+      },
+    },
+  ).catch(() => {});
 }
 
 // ── logLLMCall ──────────────────────────────────────────────────────────────

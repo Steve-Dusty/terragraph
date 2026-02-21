@@ -911,10 +911,10 @@ export default function LandingPage() {
           </div>
           <div>
             <span className="font-display text-sm font-semibold tracking-wide" style={{ color: '#e4e6ef' }}>
-              DEEP
+              TERRA
             </span>
             <span className="font-display text-sm font-light tracking-wide" style={{ color: '#0ff5c4' }}>
-              {' '}ENVIRONMENT
+              GRAPH
             </span>
           </div>
         </div>

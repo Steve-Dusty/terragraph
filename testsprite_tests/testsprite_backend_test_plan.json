@@ -1,0 +1,52 @@
+[
+  {
+    "id": "TC001",
+    "title": "post api ai with valid request",
+    "description": "Test the POST /api/ai endpoint with a valid request body containing systemPrompt, userMessage, maxTokens, temperature, tools, and action. Verify the response status is 200 and the response contains content, toolCalls array, usage object, latencyMs number, and model string."
+  },
+  {
+    "id": "TC002",
+    "title": "post api ai with malformed request",
+    "description": "Test the POST /api/ai endpoint with a malformed request body missing required fields. Verify the response status is 500 and the response contains an error message. Also verify that the failed call is recorded in observability data."
+  },
+  {
+    "id": "TC003",
+    "title": "post api tts with valid text",
+    "description": "Test the POST /api/tts endpoint with a valid text string in the request body. Verify the response status is 200 and the response contains audio/mpeg binary data."
+  },
+  {
+    "id": "TC004",
+    "title": "post api tts with empty text",
+    "description": "Test the POST /api/tts endpoint with an empty text string in the request body. Verify the response status is 400 and the response contains an error message. Also verify fallback AI response is generated."
+  },
+  {
+    "id": "TC005",
+    "title": "post api narrate with valid type and pin",
+    "description": "Test the POST /api/narrate endpoint with a valid type (opening, consequence, or finale), pin object, choiceLabel, and choiceType. Verify the response status is 200 and the response contains narration text."
+  },
+  {
+    "id": "TC006",
+    "title": "post api narrate with invalid type",
+    "description": "Test the POST /api/narrate endpoint with an invalid type value. Verify the response status is 400 and the response contains an error message. Also verify the error is recorded in observability data."
+  },
+  {
+    "id": "TC007",
+    "title": "post api generate posters with valid topic",
+    "description": "Test the POST /api/generate-posters endpoint with a valid topic string in the request body. Verify the response status is 200 and the response contains an array of poster URLs."
+  },
+  {
+    "id": "TC008",
+    "title": "post api generate posters with empty body",
+    "description": "Test the POST /api/generate-posters endpoint with an empty request body. Verify the response status is 400 and the response contains an error message. Also verify the failed request is recorded in observability data."
+  },
+  {
+    "id": "TC009",
+    "title": "post api generate pdf with valid location report",
+    "description": "Test the POST /api/generate-pdf endpoint with a valid body specifying type as location-report and a valid locationId. Verify the response status is 200 and the response contains application/pdf binary data."
+  },
+  {
+    "id": "TC010",
+    "title": "post api generate pdf with unknown location",
+    "description": "Test the POST /api/generate-pdf endpoint with a type of knowledge-graph and an unknown locationId. Verify the response status is 404 and the response contains an error message indicating missing locationGraphs data. Also verify the 404 error is recorded in observability data."
+  }
+]

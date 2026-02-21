@@ -1,0 +1,224 @@
+version: "2"
+type: frontend
+tech_stack:
+  - TypeScript
+  - Next.js 15
+  - React 19
+  - Tailwind CSS
+  - AWS Bedrock (MiniMax 2.1)
+  - OpenAI GPT-4o-mini
+  - MiniMax TTS (speech-2.8-hd)
+  - Google Gemini (gemini-3-pro-image-preview)
+  - Datadog (observability)
+  - Mapbox GL
+  - Three.js / React Force Graph 3D
+  - PDFKit
+features:
+  - name: Environmental Monitoring Dashboard
+    description: Main interactive dashboard with map visualization, location pins, knowledge graphs, and real-time data streams
+    files:
+      - src/app/page.tsx
+      - src/components/MapView.tsx
+      - src/components/LocationsDashboard.tsx
+      - src/components/LocationDetailView.tsx
+      - src/components/KnowledgeGraph3D.tsx
+      - src/data/locations.ts
+      - src/data/locationGraphs.ts
+    endpoints: []
+    depends_on: []
+  - name: AI Chat Assistant
+    description: Global AI chatbot with self-evolving context, system health monitoring, and PDF report generation
+    files:
+      - src/components/ChatView.tsx
+      - src/components/ChatBox.tsx
+      - src/components/GlobalChatbot.tsx
+      - src/data/globalAI.ts
+      - src/data/ai.ts
+    endpoints:
+      - method: POST
+        path: /api/ai
+        description: Main LLM endpoint using AWS Bedrock Converse API with MiniMax 2.1 model. Supports self-evolving context injection based on performance data.
+        auth_required: false
+        request_schema:
+          body:
+            systemPrompt: string
+            userMessage: string
+            maxTokens: number
+            temperature: number
+            tools: array
+            action: string
+        response_schema:
+          "200": { content: string, toolCalls: array, usage: object, latencyMs: number, model: string }
+          "500": { error: string }
+    depends_on:
+      - Self-Evolution Engine
+      - Datadog Observability
+  - name: Text-to-Speech API
+    description: Converts text to audio using MiniMax T2A v2 API with deep male narrator voice
+    files:
+      - src/app/api/tts/route.ts
+      - src/hooks/useTTS.ts
+    endpoints:
+      - method: POST
+        path: /api/tts
+        description: Generate audio from text using MiniMax speech-2.8-hd model
+        auth_required: false
+        request_schema:
+          body:
+            text: string
+        response_schema:
+          "200": audio/mpeg binary
+          "400": { error: string }
+          "500": { error: string }
+    depends_on: []
+  - name: Narration Generation
+    description: Generates documentary-style narration text for Odyssey visualization using OpenAI GPT-4o-mini
+    files:
+      - src/app/api/narrate/route.ts
+    endpoints:
+      - method: POST
+        path: /api/narrate
+        description: Generate narration text for opening, consequence, or finale scenes
+        auth_required: false
+        request_schema:
+          body:
+            type: string (opening|consequence|finale)
+            pin: object
+            choiceLabel: string
+            choiceType: string
+        response_schema:
+          "200": { text: string }
+          "400": { error: string }
+          "500": { error: string }
+    depends_on: []
+  - name: Poster Generation
+    description: Generates educational environmental posters using Google Gemini 3 Pro Image Preview
+    files:
+      - src/app/api/generate-posters/route.ts
+    endpoints:
+      - method: POST
+        path: /api/generate-posters
+        description: Generate 4 poster images with different color palettes for a given topic
+        auth_required: false
+        request_schema:
+          body:
+            topic: string
+        response_schema:
+          "200": { posters: array }
+          "400": { error: string }
+          "500": { error: string }
+    depends_on: []
+  - name: PDF Report Generation
+    description: Generates PDF reports for locations (location reports or knowledge graph visualizations)
+    files:
+      - src/app/api/generate-pdf/route.ts
+      - src/app/api/generate-pdf/pdf-generators.ts
+    endpoints:
+      - method: POST
+        path: /api/generate-pdf
+        description: Generate PDF report for a location (location-report or knowledge-graph type)
+        auth_required: false
+        request_schema:
+          body:
+            type: string (location-report|knowledge-graph)
+            locationId: string
+        response_schema:
+          "200": application/pdf binary
+          "400": { error: string }
+          "404": { error: string }
+          "500": { error: string }
+    depends_on: []
+  - name: Observability API
+    description: Real-time system health metrics, performance stats, and self-evolution status from Datadog
+    files:
+      - src/app/api/observability/route.ts
+      - src/lib/datadog.ts
+      - src/lib/self-evolve.ts
+    endpoints:
+      - method: GET
+        path: /api/observability
+        description: Get real-time observability data including stats, recent calls, performance profiles, active adaptations, and evolution history
+        auth_required: false
+        response_schema:
+          "200": { service: string, timestamp: string, stats: object, recentCalls: array, models: object, selfEvolution: object }
+    depends_on:
+      - Self-Evolution Engine
+      - Datadog Observability
+  - name: Datadog Dashboard Setup
+    description: Creates a Datadog dashboard via API with all observability panels
+    files:
+      - src/app/api/setup-dashboard/route.ts
+    endpoints:
+      - method: POST
+        path: /api/setup-dashboard
+        description: Create Datadog dashboard with LLM metrics, TTS, narration, posters, and self-evolution panels
+        auth_required: false
+        request_schema:
+          body:
+            appKey: string (optional, can use DD_APP_KEY env var)
+        response_schema:
+          "200": { success: boolean, dashboardId: string, dashboardUrl: string, message: string }
+          "400": { error: string }
+          "500": { error: string }
+    depends_on: []
+  - name: Slack Uploads API
+    description: Retrieves field reports uploaded via Slack bot integration
+    files:
+      - src/app/api/slack-uploads/route.ts
+      - src/app/api/slack-uploads/image/route.ts
+    endpoints:
+      - method: GET
+        path: /api/slack-uploads
+        description: Get list of Slack uploads with classifications (sorted newest first)
+        auth_required: false
+        response_schema:
+          "200": array of upload objects
+      - method: GET
+        path: /api/slack-uploads/image
+        description: Get image file by filename query parameter
+        auth_required: false
+        request_schema:
+          query:
+            f: string (filename)
+        response_schema:
+          "200": image binary
+          "404": not found
+    depends_on: []
+  - name: Voice Control
+    description: Voice command interface with AI interpretation fallback for map navigation and system control
+    files:
+      - src/hooks/useVoiceControl.ts
+      - src/components/VoiceControlPanel.tsx
+      - src/components/VoiceControl.tsx
+      - src/data/ai.ts
+    endpoints: []
+    depends_on:
+      - AI Chat Assistant
+      - Text-to-Speech API
+  - name: Self-Evolution Engine
+    description: Automatically adapts LLM context based on performance data, detects anomalies, and injects optimization hints
+    files:
+      - src/lib/self-evolve.ts
+    endpoints: []
+    depends_on:
+      - Datadog Observability
+  - name: Datadog Observability
+    description: Ships logs, metrics, and traces to Datadog in agentless mode. Tracks LLM calls, TTS, narration, posters with full observability.
+    files:
+      - src/lib/datadog.ts
+      - instrumentation.ts
+    endpoints: []
+    depends_on: []
+known_limitations:
+  - issue: PDF generation requires locationGraphs data which may not be available for all locations
+    location: src/app/api/generate-pdf/route.ts
+    impact: May return 404 if locationId not found
+  - issue: Slack uploads depend on external file system writes from Slack bot
+    location: src/app/api/slack-uploads/route.ts
+    impact: Returns empty array if metadata.json doesn't exist
+  - issue: Self-evolution context is in-memory and resets on server restart
+    location: src/lib/self-evolve.ts
+    impact: Evolution history is ephemeral (acceptable for hackathon)
+  - issue: Voice control requires browser microphone permissions
+    location: src/hooks/useVoiceControl.ts
+    impact: May fail silently if permissions denied
