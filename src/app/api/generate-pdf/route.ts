@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { buildLocationGraph, locationSummaries, type LocationGraph } from '@/app/data/locationGraphs';
+import { buildLocationGraph, locationSummaries, type LocationGraph } from '@/data/locationGraphs';
 import {
   generateLocationReportBuffer,
   generateKnowledgeGraphPDFBuffer,

@@ -27,6 +27,7 @@ import {
   Palette,
   Loader2,
 } from 'lucide-react';
+import KGTestButton from './KGTestButton';
 import {
   type PinReport,
   type ThreatLevel,
@@ -440,11 +441,21 @@ export default function LeftSidebar({
 
                           {/* category pip */}
                           <div
-                            className="absolute top-2 right-2 w-5 h-5 rounded-full flex items-center justify-center"
+                            className="absolute top-2 right-8 w-5 h-5 rounded-full flex items-center justify-center"
                             style={{ backgroundColor: `${catColor}25`, color: catColor }}
                           >
                             {CAT_ICON[pin.category]}
                           </div>
+
+                          {/* KG test button */}
+                          <KGTestButton
+                            itemId={pin.id}
+                            itemType="pin"
+                            itemName={pin.title}
+                            feedPRD
+                            compact
+                            accentColor={catColor}
+                          />
 
                           {/* threat badge */}
                           <div className="absolute bottom-2 left-2">
@@ -616,6 +627,15 @@ export default function LeftSidebar({
                                 </span>
                               </div>
                             )}
+                            {/* KG test button */}
+                            <KGTestButton
+                              itemId={upload.filename}
+                              itemType="slack"
+                              itemName={upload.original_name}
+                              feedPRD
+                              compact
+                              accentColor="#f59e0b"
+                            />
                             {/* timestamp */}
                             <div className="absolute bottom-2 right-2">
                               <span className="text-[7px] text-[rgba(255,255,255,0.4)] tabular-nums">
@@ -774,6 +794,15 @@ export default function LeftSidebar({
                             />
                             {/* scan sweep on hover */}
                             <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 scan-sweep-bg" />
+                            {/* KG test button */}
+                            <KGTestButton
+                              itemId={poster.id}
+                              itemType="poster"
+                              itemName={poster.text || `Poster ${poster.id}`}
+                              feedPRD
+                              compact
+                              accentColor={poster.accentColor}
+                            />
                             {/* corners */}
                             {[
                               'top-1.5 left-1.5 border-t border-l',

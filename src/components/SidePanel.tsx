@@ -28,6 +28,7 @@ import {
   pinReports,
 } from '@/data/locations';
 import { getPinImages } from '@/data/images';
+import KGTestButton from './KGTestButton';
 
 const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   Water: <Droplets size={14} />,
@@ -163,9 +164,17 @@ export default function SidePanel({ pins, selectedId, onSelect }: SidePanelProps
                       </div>
                     </>
                   )}
+                  {/* KG test button */}
+                  <KGTestButton
+                    itemId={selected.id}
+                    itemType="pin"
+                    itemName={selected.title}
+                    feedPRD
+                    accentColor={CATEGORY_COLORS[selected.category] || '#00d4ff'}
+                  />
                   {/* Image counter */}
                   {images.length > 1 && (
-                    <div className="absolute top-2 right-2 text-[7px] tracking-wider px-1.5 py-0.5 rounded"
+                    <div className="absolute top-2 right-8 text-[7px] tracking-wider px-1.5 py-0.5 rounded"
                       style={{ background: 'rgba(0,0,0,0.6)', color: 'rgba(255,255,255,0.7)' }}>
                       {activeImageIdx + 1}/{images.length}
                     </div>

@@ -1,5 +1,6 @@
 // ============================================================================
 // Datadog Observability — Agentless log + metric shipping & in-memory buffer
+// Enhanced with self-evolution tracking and rich structured logs
 // ============================================================================
 
 const DD_API_KEY = process.env.DD_API_KEY || '';
@@ -8,8 +9,8 @@ const DD_SITE = process.env.DD_SITE || 'us5.datadoghq.com';
 // ── In-memory ring buffer ───────────────────────────────────────────────────
 
 export interface ObsEntry {
-  type: 'llm' | 'tts' | 'narrate' | 'poster';
-  timestamp: string;
+  type: 'llm' | 'tts' | 'narrate' | 'poster' | 'testsprite' | 'kg-test';
+  timestamp?: string;
   latencyMs: number;
   status: 'success' | 'error';
   error?: string;
@@ -20,6 +21,7 @@ const MAX_BUFFER = 200;
 const obsBuffer: ObsEntry[] = [];
 
 export function pushObs(entry: ObsEntry) {
+  if (!entry.timestamp) entry.timestamp = new Date().toISOString();
   obsBuffer.push(entry);
   if (obsBuffer.length > MAX_BUFFER) obsBuffer.shift();
 }
@@ -51,7 +53,7 @@ export function getObsStats() {
 
 // ── Datadog HTTP helpers (fire-and-forget) ──────────────────────────────────
 
-async function ddLog(
+export async function ddLog(
   message: string,
   level: 'info' | 'warn' | 'error',
   attributes: Record<string, unknown>,
@@ -78,6 +80,7 @@ async function ddLog(
           service: 'deep-environment',
           status: level,
           message,
+          // Flatten attributes at the top level so Datadog indexes them as facets
           ...attributes,
         },
       ]),
@@ -92,7 +95,7 @@ async function ddLog(
   }
 }
 
-async function ddMetric(
+export async function ddMetric(
   metric: string,
   value: number,
   tags: string[],
@@ -132,6 +135,45 @@ async function ddMetric(
   }
 }
 
+// ── Evolution event logging ─────────────────────────────────────────────────
+
+export function logEvolutionEvent(event: {
+  trigger: string;
+  description: string;
+  actionTaken: string;
+  contextDelta: string;
+  activeAdaptations: number;
+  totalEvents: number;
+}) {
+  console.log('[DD_EVOLVE]', JSON.stringify(event));
+
+  // Ship evolution metric
+  ddMetric('deep_env.evolution.events', 1, [
+    `trigger:${event.trigger}`,
+    `adaptations:${event.activeAdaptations}`,
+  ], 'count').catch(() => {});
+
+  ddMetric('deep_env.evolution.active_adaptations', event.activeAdaptations, [
+    `trigger:${event.trigger}`,
+  ]).catch(() => {});
+
+  // Ship structured log for the evolution event
+  ddLog(
+    `[SELF_EVOLVE] ${event.trigger}: ${event.description}`,
+    'info',
+    {
+      evolution: {
+        trigger: event.trigger,
+        description: event.description,
+        actionTaken: event.actionTaken,
+        contextDelta: event.contextDelta.slice(0, 500),
+        activeAdaptations: event.activeAdaptations,
+        totalEvents: event.totalEvents,
+      },
+    },
+  ).catch(() => {});
+}
+
 // ── logLLMCall ──────────────────────────────────────────────────────────────
 
 export interface LLMCallParams {
@@ -144,6 +186,7 @@ export interface LLMCallParams {
   error?: string;
   inputPreview?: string;
   outputPreview?: string;
+  evolutionContext?: string; // Track what evolution context was active
 }
 
 export function logLLMCall(params: LLMCallParams) {
@@ -168,6 +211,7 @@ export function logLLMCall(params: LLMCallParams) {
       completionTokens: params.completionTokens,
       inputPreview: params.inputPreview,
       outputPreview: params.outputPreview,
+      evolutionContext: params.evolutionContext ? 'active' : 'none',
     },
   });
 
@@ -187,20 +231,32 @@ export function logLLMCall(params: LLMCallParams) {
     ddMetric('deep_env.llm.errors', 1, tags, 'count').catch(() => {});
   }
 
-  // 4) Datadog structured log
-  ddLog(`LLM call [${params.action}] ${params.status} ${params.latencyMs}ms`, params.status === 'error' ? 'error' : 'info', {
-    llm: {
-      action: params.action,
-      model: params.model,
-      promptTokens: params.promptTokens,
-      completionTokens: params.completionTokens,
-      latencyMs: params.latencyMs,
-      status: params.status,
-      error: params.error,
-      inputPreview: params.inputPreview,
-      outputPreview: params.outputPreview,
+  // Track total tokens per call
+  const totalTokens = (params.promptTokens || 0) + (params.completionTokens || 0);
+  if (totalTokens > 0) {
+    ddMetric('deep_env.llm.total_tokens', totalTokens, tags).catch(() => {});
+  }
+
+  // 4) Datadog structured log — rich format for dashboard queries
+  ddLog(
+    `LLM call [${params.action}] ${params.status} ${params.latencyMs}ms`,
+    params.status === 'error' ? 'error' : 'info',
+    {
+      llm: {
+        action: params.action,
+        model: params.model,
+        promptTokens: params.promptTokens,
+        completionTokens: params.completionTokens,
+        totalTokens,
+        latencyMs: params.latencyMs,
+        status: params.status,
+        error: params.error,
+        inputPreview: params.inputPreview?.slice(0, 300),
+        outputPreview: params.outputPreview?.slice(0, 300),
+        hasEvolutionContext: !!params.evolutionContext,
+      },
     },
-  }).catch(() => {});
+  ).catch(() => {});
 }
 
 // ── logTTSCall ──────────────────────────────────────────────────────────────

@@ -7,6 +7,7 @@ import { THREAT_COLORS } from '@/data/locations';
 import { queryLocationGraph, analyzeProblem, generatePlanToFix } from '@/data/locationAI';
 import { getPinImage, getPinImages } from '@/data/images';
 import { pinReports, type PinReport } from '@/data/locations';
+import KGTestButton from './KGTestButton';
 
 // Fallback images per problem category — ensures every node always has a background
 const CATEGORY_FALLBACK_IMAGES: Record<string, string[]> = {
@@ -422,13 +423,23 @@ export default function LocationDetailView({ locationId, onEnterOdyssey, onClose
             <>
               <div style={S.divider} />
               <div style={{ fontSize: 8, fontWeight: 600, letterSpacing: 2.5, color: '#ffaa00', marginBottom: 6 }}>SLACK UPLOAD</div>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={slackImageMap[selectedProblem.id]}
-                alt="Slack upload"
-                style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 4, border: '1px solid rgba(245,158,11,0.2)', marginBottom: 4 }}
-                loading="lazy"
-              />
+              <div style={{ position: 'relative' }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={slackImageMap[selectedProblem.id]}
+                  alt="Slack upload"
+                  style={{ width: '100%', height: 120, objectFit: 'cover', borderRadius: 4, border: '1px solid rgba(245,158,11,0.2)', marginBottom: 4 }}
+                  loading="lazy"
+                />
+                <KGTestButton
+                  itemId={selectedProblem.id.replace('slack-', '')}
+                  itemType="slack"
+                  itemName={selectedProblem.label}
+                  feedPRD
+                  compact
+                  accentColor="#f59e0b"
+                />
+              </div>
             </>
           )}
 
@@ -439,8 +450,20 @@ export default function LocationDetailView({ locationId, onEnterOdyssey, onClose
               <div style={{ fontSize: 8, fontWeight: 600, letterSpacing: 2.5, color: 'rgba(255,255,255,0.4)', marginBottom: 6 }}>FIELD CAPTURES</div>
               <div style={{ display: 'flex', gap: 4, overflowX: 'auto', marginBottom: 4 }}>
                 {locationImages.slice(0, 4).map((img, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={i} src={img} alt={`Field ${i + 1}`} style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 3, opacity: 0.8 }} loading="lazy" />
+                  <div key={i} style={{ position: 'relative', flexShrink: 0 }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={img} alt={`Field ${i + 1}`} style={{ width: 60, height: 40, objectFit: 'cover', borderRadius: 3, opacity: 0.8 }} loading="lazy" />
+                    {i === 0 && (
+                      <KGTestButton
+                        itemId={locationId}
+                        itemType="location"
+                        itemName={location?.name || locationId}
+                        feedPRD
+                        compact
+                        accentColor="#00d4ff"
+                      />
+                    )}
+                  </div>
                 ))}
               </div>
             </>

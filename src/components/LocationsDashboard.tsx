@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MapPin, ArrowRight, Eye } from 'lucide-react';
+import KGTestButton from './KGTestButton';
 import { locationSummaries, type LocationSummary } from '@/data/locationGraphs';
 import { THREAT_COLORS, THREAT_LABELS, pinReports, type PinReport } from '@/data/locations';
 import { getPinImage } from '@/data/images';
@@ -76,6 +77,16 @@ export default function LocationsDashboard({ onSelectLocation, onEnterOdyssey, o
                     </div>
                   )}
                   <div style={S.imageOverlay} />
+                  {/* KG test button */}
+                  <KGTestButton
+                    itemId={loc.id}
+                    itemType="location"
+                    itemName={loc.name}
+                    feedPRD
+                    compact
+                    accentColor={threatColor}
+                    position="top-left"
+                  />
                   {/* Severity badge on image */}
                   <div style={{ position: 'absolute', top: 8, right: 8 }}>
                     <span style={{

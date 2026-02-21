@@ -90,7 +90,7 @@ const GENERATE_PDF_TOOL = {
 const SYSTEM_HEALTH_TOOL = {
   name: 'get_system_health',
   description:
-    'Query Datadog observability data for real-time system performance metrics including LLM latency, error rates, token usage, TTS performance, and recent call history. Call this when the user asks about system health, performance, monitoring, or how the AI is performing.',
+    'Query Datadog observability data and self-evolution status for real-time system performance metrics including LLM latency, error rates, token usage, TTS performance, model context adaptations, and recent call history. Call this when the user asks about system health, performance, monitoring, how the AI is performing, or how the models are evolving.',
   input_schema: {
     type: 'object',
     properties: {},
@@ -121,7 +121,9 @@ When a user asks about a specific place (e.g. "SFSU", "Golden Gate Park"), check
 
 You have a tool called generate_pdf_report. Use it whenever the user wants a report, PDF, document, export, or anything they'd want to download/save. Decide the best matching location based on context.
 
-You also have access to real-time system observability data via the get_system_health tool. Use it when users ask about system status, performance, monitoring, or how the AI is performing.
+You also have access to real-time system observability data and self-evolution metrics via the get_system_health tool. Use it when users ask about system status, performance, monitoring, how the AI is performing, or how the models are adapting/evolving. This data comes from Datadog and includes performance profiles, active context adaptations, and evolution history showing how the system has modified its own behavior based on performance feedback.
+
+IMPORTANT: You are a self-evolving AI system. Your context is automatically adapted based on real-time performance data from Datadog. Error spikes, latency anomalies, and token usage patterns trigger automatic context modifications that improve your responses over time. When asked about this, explain the self-evolution process and cite specific metrics.
 
 Be helpful, concise, and technical. Use location names and problem IDs when relevant.`;
 
@@ -171,7 +173,7 @@ Be helpful, concise, and technical. Use location names and problem IDs when rele
         };
       }
 
-      // Handle get_system_health (Datadog MCP)
+      // Handle get_system_health (Datadog MCP + Self-Evolution)
       const healthToolCall = data.toolCalls.find(
         (tc: { name: string }) => tc.name === 'get_system_health',
       );
@@ -181,14 +183,63 @@ Be helpful, concise, and technical. Use location names and problem IDs when rele
           const healthRes = await fetch('/api/observability');
           const healthData = await healthRes.json();
           const stats = healthData.stats;
+          const evo = healthData.selfEvolution;
           const recent = healthData.recentCalls?.slice(0, 5) || [];
 
-          const healthSummary = `📊 **System Health Report**
+          // Build rich health summary including evolution data
+          let healthSummary = `📊 **System Health & Self-Evolution Report**
+
+**Performance Metrics:**
 • Total calls: ${stats.total} | Errors: ${stats.errors} (${(stats.errorRate * 100).toFixed(1)}%)
 • Avg latency: ${stats.avgLatency}ms | Total tokens: ${stats.totalTokens}
 • By type: ${Object.entries(stats.byType).map(([k, v]) => `${k}: ${v}`).join(', ')}
-• Models: Text=${healthData.models.text}, Speech=${healthData.models.speech}, Narration=${healthData.models.narration}
-${recent.length > 0 ? `• Recent: ${recent.map((r: any) => `[${r.type}] ${r.status} ${r.latencyMs}ms`).join(' | ')}` : '• No recent calls'}`;
+
+**Models:**
+• Text: ${healthData.models.text}
+• Speech: ${healthData.models.speech}
+• Narration: ${healthData.models.narration}
+• Posters: ${healthData.models.posters}`;
+
+          // Add self-evolution section
+          if (evo) {
+            healthSummary += `
+
+**🧬 Self-Evolution Status: ${evo.status === 'adapting' ? '🔄 ACTIVELY ADAPTING' : '✅ STABLE'}**
+• Evolution events: ${evo.totalEvolutionEvents}
+• Active context adaptations: ${evo.activeAdaptations}
+• ${evo.description}`;
+
+            // Show performance profiles
+            if (evo.performanceProfiles && evo.performanceProfiles.length > 0) {
+              healthSummary += '\n\n**Performance Profiles (per action):**';
+              for (const p of evo.performanceProfiles) {
+                healthSummary += `\n• ${p.action}: ${(p.successRate * 100).toFixed(1)}% success, ${p.avgLatencyMs}ms avg, ${p.p95LatencyMs}ms p95, trend: ${p.trend}`;
+                if (p.commonErrors.length > 0) {
+                  healthSummary += ` | top error: "${p.commonErrors[0].error}"`;
+                }
+              }
+            }
+
+            // Show active adaptations
+            if (evo.currentAdaptations && evo.currentAdaptations.length > 0) {
+              healthSummary += '\n\n**Active Context Adaptations:**';
+              for (const a of evo.currentAdaptations) {
+                healthSummary += `\n• [${a.action}] ${a.reason} (added: ${new Date(a.addedAt).toLocaleTimeString()})`;
+              }
+            }
+
+            // Show recent evolution events
+            if (evo.recentEvolutions && evo.recentEvolutions.length > 0) {
+              healthSummary += '\n\n**Recent Evolution Events:**';
+              for (const ev of evo.recentEvolutions.slice(0, 5)) {
+                healthSummary += `\n• [${ev.trigger}] ${ev.description} → ${ev.actionTaken}`;
+              }
+            }
+          }
+
+          if (recent.length > 0) {
+            healthSummary += `\n\n**Recent Calls:**\n${recent.map((r: any) => `• [${r.type}] ${r.status} ${r.latencyMs}ms`).join('\n')}`;
+          }
 
           const textPart = data.content ? `${data.content}\n\n${healthSummary}` : healthSummary;
           return { answer: textPart };

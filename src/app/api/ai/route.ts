@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { logLLMCall } from '@/lib/datadog';
+import { logLLMCall, logEvolutionEvent } from '@/lib/datadog';
+import { evolve, getEvolutionContext, getEvolutionSummary } from '@/lib/self-evolve';
 
 // ── Configuration ─────────────────────────────────────────────────────────────
 const BEDROCK_API_KEY = process.env.BEDROCK_API_KEY || '';
@@ -43,6 +44,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // ── Self-Evolution: Run evolution engine and get context ─────────────
+    evolve(); // Analyze recent performance, detect anomalies, generate adaptations
+    const evolutionCtx = getEvolutionContext(action);
+
+    // Inject evolution context into system prompt
+    const augmentedSystemPrompt = evolutionCtx
+      ? `${systemPrompt || ''}\n${evolutionCtx}`
+      : systemPrompt;
+
+    // Log that evolution context was injected (if any)
+    if (evolutionCtx) {
+      const summary = getEvolutionSummary();
+      logEvolutionEvent({
+        trigger: 'context_injection',
+        description: `Injected ${summary.activeAdaptations} adaptation(s) into "${action}" prompt`,
+        actionTaken: 'System prompt augmented with performance-derived context',
+        contextDelta: evolutionCtx.slice(0, 500),
+        activeAdaptations: summary.activeAdaptations,
+        totalEvents: summary.totalEvolutionEvents,
+      });
+    }
+
     // ── Build Converse API payload (model-agnostic) ─────────────────────────
     const conversePayload: Record<string, unknown> = {
       messages: [
@@ -58,8 +81,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Add system prompt
-    if (systemPrompt) {
-      conversePayload.system = [{ text: systemPrompt }];
+    if (augmentedSystemPrompt) {
+      conversePayload.system = [{ text: augmentedSystemPrompt }];
     }
 
     // Add tools if provided (Converse API tool format)
@@ -90,7 +113,7 @@ export async function POST(request: NextRequest) {
 
       // If Converse fails, try InvokeModel as fallback
       console.log('🔄 Trying InvokeModel fallback...');
-      const invokePayload = buildInvokeModelPayload(systemPrompt, userMessage, maxTokens, temperature);
+      const invokePayload = buildInvokeModelPayload(augmentedSystemPrompt || '', userMessage, maxTokens, temperature);
       const invokeUrl = `${BEDROCK_ENDPOINT}/model/${encodeURIComponent(MODEL_ID)}/invoke`;
       const invokeResponse = await bedrockFetch(invokeUrl, invokePayload);
 
@@ -112,6 +135,7 @@ export async function POST(request: NextRequest) {
         status: 'success',
         inputPreview: userMessage?.slice(0, 200),
         outputPreview: textContent?.slice(0, 200),
+        evolutionContext: evolutionCtx || undefined,
       });
 
       return NextResponse.json({
@@ -145,6 +169,7 @@ export async function POST(request: NextRequest) {
       status: 'success',
       inputPreview: userMessage?.slice(0, 200),
       outputPreview: textContent?.slice(0, 200),
+      evolutionContext: evolutionCtx || undefined,
     });
 
     console.log(`✅ Bedrock response (${MODEL_ID}, ${latencyMs}ms)`);
